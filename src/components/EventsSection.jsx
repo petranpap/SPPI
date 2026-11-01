@@ -10,12 +10,21 @@ const ACTION_TYPES = [
   { id: 'clearance', icon: '↩' },
   { id: 'block',     icon: '🛡' },
   { id: 'touch',     icon: '✋' },
+  { id: 'save',      icon: '🧤' },
+  { id: 'woodwork',  icon: '🥅' },
+  { id: 'foul',      icon: '🟨' },
 ]
+
+// zone_before/zone_after share the pitch's five zones, plus "at the corner" — only sensible
+// as a zone_before (and only really for the very first event: the phase starts there before
+// the ball has reached any pitch zone), so it lives in EVENT_ZONES rather than the shared
+// ZoneSelector used for target_zone/termination_zone, which never offer it.
+const EVENT_ZONES = ['near_post', 'far_post', 'penalty_spot', 'center', 'outside_area']
 
 const BLANK_EVENT = {
   jersey_number: '',
   team: 'attacking',
-  zone_before: 'outside_area',
+  zone_before: 'corner_flag',
   zone_after: 'near_post',
   action_type: 'pass',
   outcome: 'success',
@@ -39,8 +48,12 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
   // yet, and the executor is often the next player to touch the ball again.
   const recentJerseys = [...new Set([...events.map(e => e.jersey_number).reverse(), ...executorJerseys].filter(Boolean))].slice(0, 8)
 
+  // The first event starts at the corner itself; every event after that picks up roughly
+  // where the previous one left off, so defaulting to its zone_after saves a tap and keeps
+  // the sequence visually continuous on the pitch diagram.
   const openAdd = () => {
-    setForm(BLANK_EVENT)
+    const previousZoneAfter = events.at(-1)?.zone_after
+    setForm({ ...BLANK_EVENT, zone_before: previousZoneAfter ?? 'corner_flag' })
     setEditIdx(null)
     setShowForm(true)
   }
@@ -56,12 +69,15 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
       const updated = [...events]
       updated[editIdx] = { ...form }
       onChange(updated)
-    } else {
-      onChange([...events, { ...form }])
+      setShowForm(false)
+      setEditIdx(null)
+      setForm(BLANK_EVENT)
+      return
     }
-    setShowForm(false)
-    setEditIdx(null)
-    setForm(BLANK_EVENT)
+    onChange([...events, { ...form }])
+    // Rapid entry: the form stays open for the next event instead of closing — a corner
+    // with four or five ball contacts shouldn't need four or five "+ Add Event" taps too.
+    setForm({ ...BLANK_EVENT, zone_before: form.zone_after })
   }
 
   const removeEvent = (idx) => {
@@ -217,11 +233,29 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
             </div>
           </div>
 
-          <ZoneSelector
-            label={t('events.zoneBefore')}
-            value={form.zone_before}
-            onChange={v => setField('zone_before', v)}
-          />
+          <div className="field-group">
+            <label className="field-label">{t('events.zoneBefore')}</label>
+            <div className="zone-grid">
+              <button
+                className={`zone-btn ${form.zone_before === 'corner_flag' ? 'selected' : ''}`}
+                style={{ gridColumn: 'span 2' }}
+                onClick={() => setField('zone_before', 'corner_flag')}
+              >
+                {t('zone.button.corner_flag')}
+              </button>
+              {EVENT_ZONES.map(zone => (
+                <button
+                  key={zone}
+                  data-zone={zone}
+                  className={`zone-btn ${form.zone_before === zone ? 'selected' : ''}`}
+                  onClick={() => setField('zone_before', zone)}
+                  style={zone === 'outside_area' ? { gridColumn: 'span 2' } : {}}
+                >
+                  {t(`zone.button.${zone}`)}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <ZoneSelector
             label={t('events.zoneAfter')}
@@ -254,7 +288,7 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
               {editIdx !== null ? t('events.update') : t('events.add')}
             </button>
             <button className="cancel-btn" onClick={() => { setShowForm(false); setEditIdx(null) }}>
-              {t('events.cancel')}
+              {editIdx !== null ? t('events.cancel') : t('events.done')}
             </button>
           </div>
         </div>

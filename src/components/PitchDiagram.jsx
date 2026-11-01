@@ -33,6 +33,18 @@ const ZONE_COLOR = {
   outside_area: '#64748b',
 }
 
+// How far the delivery arc bows sideways (toward or away from goal, before the corner_side
+// sign is applied) and what fraction of the distance to the target zone it actually covers.
+const DELIVERY_SHAPE = {
+  inswinger:  { bow: 40, reach: 1 },
+  outswinger: { bow: -40, reach: 1 },
+  // A dead-straight line (bow 0) can run straight through a zone name label underneath it
+  // depending on the target — a slight bow keeps "flat" visibly less curved than in/out-
+  // swinger while giving the label room to sit clear of the line.
+  flat:       { bow: 12, reach: 1 },
+  short:      { bow: 14, reach: 0.42 },
+}
+
 const ZONE_RECT_LEFT_CORNER = {
   near_post:    { x: BOX.x1,       y: 230, w: 100,                h: 110 },
   far_post:     { x: BOX.x2 - 100, y: 230, w: 100,                h: 110 },
@@ -176,22 +188,29 @@ export default function PitchDiagram({ events, execution, onExecChange }) {
   const handleZoneClick   = (zone) => onExecChange({ ...execution, target_zone: zone })
   const handleCornerClick = (side) => onExecChange({ ...execution, corner_side: side })
 
-  // Delivery arc from the active corner into the target zone. Pure vector math on already
-  // flip-aware points (activeCorner/targetPos), so it needs no separate orientation case —
-  // only the left/right inward-curve sign below is about corner_side, not up/down.
-  const deliveryPath = (() => {
+  // Delivery arc from the active corner into the target zone, shaped by delivery_type so it
+  // actually looks like what it says: an inswinger bows in toward goal, an outswinger bows
+  // the other way, a flat ball goes dead straight, and a short corner only travels part of
+  // the distance. Pure vector math on already flip-aware points (activeCorner/targetPos) —
+  // only the left/right bow direction is about corner_side, not up/down.
+  const delivery = (() => {
     if (!targetPos) return null
+    const shape = DELIVERY_SHAPE[execution.delivery_type] ?? DELIVERY_SHAPE.inswinger
+    const sign = cornerSide === 'left' ? 1 : -1
     const startX = activeCorner.x
     const startY = activeCorner.y - 10 * dir   // just off the corner flag, into the pitch
-    const dx = targetPos.x - startX
-    const dy = targetPos.y - startY
-    const len = Math.sqrt(dx * dx + dy * dy)
-    const endX = targetPos.x - (dx / len) * 22
-    const endY = targetPos.y - (dy / len) * 22
-    const sign = cornerSide === 'left' ? 1 : -1
-    const mx = (startX + targetPos.x) / 2 + sign * (dy / len) * 40
-    const my = (startY + targetPos.y) / 2 - sign * (dx / len) * 40
-    return `M${startX},${startY} Q${mx},${my} ${endX},${endY}`
+    const reachX = startX + (targetPos.x - startX) * shape.reach
+    const reachY = startY + (targetPos.y - startY) * shape.reach
+    const dx = reachX - startX
+    const dy = reachY - startY
+    const len = Math.sqrt(dx * dx + dy * dy) || 1
+    const pullBack = Math.min(22, len * 0.3)
+    const endX = reachX - (dx / len) * pullBack
+    const endY = reachY - (dy / len) * pullBack
+    const bow = shape.bow * sign
+    const mx = (startX + reachX) / 2 + (dy / len) * bow
+    const my = (startY + reachY) / 2 - (dx / len) * bow
+    return { d: `M${startX},${startY} Q${mx},${my} ${endX},${endY}`, labelX: mx, labelY: my }
   })()
 
   return (
@@ -303,14 +322,25 @@ export default function PitchDiagram({ events, execution, onExecChange }) {
             stroke="rgba(255,255,255,0.2)" strokeWidth="1" strokeDasharray="5,4"
           />
 
-          {/* ── Delivery arc ── */}
-          {deliveryPath && (
-            <path
-              d={deliveryPath}
-              fill="none" stroke="#22c55e" strokeWidth="2"
-              strokeDasharray="6,4" strokeOpacity="0.75"
-              markerEnd="url(#del-arrow)"
-            />
+          {/* ── Delivery arc, labelled with the delivery type ── */}
+          {delivery && (
+            <>
+              <path
+                d={delivery.d}
+                fill="none" stroke="#22c55e" strokeWidth="2"
+                strokeDasharray="6,4" strokeOpacity="0.75"
+                markerEnd="url(#del-arrow)"
+              />
+              <g style={{ pointerEvents: 'none' }}>
+                <rect x={delivery.labelX - 32} y={delivery.labelY - 8} width="64" height="14" rx="7" fill="rgba(8,18,10,0.65)" />
+                <text
+                  x={delivery.labelX} y={delivery.labelY + 3}
+                  textAnchor="middle" fontSize="8" fontWeight="700" fill="#bbf7d0"
+                >
+                  {t(`delivery.label.${execution.delivery_type}`)}
+                </text>
+              </g>
+            </>
           )}
 
           {/* ── Target zone ring ── */}
@@ -324,9 +354,12 @@ export default function PitchDiagram({ events, execution, onExecChange }) {
 
           {/* ── Event movement arrows (chained: arrow i starts where arrow i-1 ended) ── */}
           {events.map((ev, i) => {
+            // zonePos has no entry for "at the corner" (it's not one of the five pitch
+            // zones) — the active corner flag's own position stands in for it instead.
+            const positionOf = zone => (zone === 'corner_flag' ? activeCorner : zonePos[zone])
             const from = i === 0
-              ? zonePos[ev.zone_before]
-              : zonePos[events[i - 1].zone_after]
+              ? positionOf(ev.zone_before)
+              : positionOf(events[i - 1].zone_after)
             const to    = zonePos[ev.zone_after]
             const color = ev.team === 'attacking' ? '#60a5fa' : '#f87171'
             return (

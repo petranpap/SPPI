@@ -79,7 +79,6 @@ const INIT_EXEC = {
     signaler: { jersey_number: '', location: 'near_post' },
     gesture:  'one_arm_up',
     gesture_side: null,
-    target:   'near_post',
   },
   foot:          'right',
   delivery_type: 'inswinger',
@@ -132,7 +131,9 @@ function buildSppi(meta, ctx, exec, events, outcome) {
         },
         gesture: exec.signal.gesture,
         gesture_side: exec.signal.gesture_side ?? null,
-        target:  exec.signal.target,
+        // Always the delivery's own target zone — see ExecutionSection for why the UI no
+        // longer asks the annotator to predict where the signal was "aimed" separately.
+        target:  exec.target_zone,
       }
     : null
 
@@ -231,10 +232,8 @@ function sppiToFormState(sppi) {
         },
         gesture:      execution.signal.gesture,
         gesture_side: execution.signal.gesture_side ?? null,
-        target:       execution.signal.target,
-        // Was the recorded signal already pointing somewhere other than the delivery target?
-        // If so, keep it unlocked on reopen rather than silently re-linking it to target_zone.
-        targetOverride: execution.signal.target !== execution.target_zone,
+        // No `target` here — it's always re-derived from target_zone at save time (see
+        // buildSppi), so there's nothing of the old record's signal.target left to restore.
       }
     : INIT_EXEC.signal
 
@@ -359,6 +358,12 @@ export default function App({ user, onLogout }) {
       final_player: last
         ? { jersey_number: last.jersey_number, team: last.team }
         : INIT_OUTCOME.final_player,
+      // The two action types that settle Termination Type on their own — a goal or a foul
+      // both end the phase outright, so there's no reason to ask for it twice. Anything
+      // else leaves whatever Termination Type is already set (left as 'cleared' by default).
+      termination_type: last && (last.action_type === 'goal' || last.action_type === 'foul')
+        ? last.action_type
+        : o.termination_type,
     }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, outcome.autoFinal])

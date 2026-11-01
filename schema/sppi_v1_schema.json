@@ -103,10 +103,10 @@
               "jersey_number":  { "type": ["integer","null"], "minimum": 1, "maximum": 99 },
               "player_id":      { "type": ["string","null"] },
               "team":           { "type": "string", "enum": ["attacking","defending"] },
-              "zone_before":    { "type": "string", "enum": ["near_post","far_post","center","penalty_spot","outside_area"], "description": "Player position zone immediately before ball contact." },
+              "zone_before":    { "type": "string", "enum": ["corner_flag","near_post","far_post","center","penalty_spot","outside_area"], "description": "Player position zone immediately before ball contact. corner_flag is only meaningful as the zone_before of the first event in the sequence — the phase's own starting point, before the ball has entered any pitch zone." },
               "zone_after":     { "type": "string", "enum": ["near_post","far_post","center","penalty_spot","outside_area"], "description": "Player position zone immediately after ball contact." },
               "ball_zone_after":{ "type": ["string","null"], "enum": ["near_post","far_post","center","penalty_spot","outside_area",null], "description": "Zone where the ball lands after this action (ball position, not player). Used to evaluate termination predicates." },
-              "action_type":    { "type": "string", "enum": ["header","shot","goal","pass","clearance","block","touch"] },
+              "action_type":    { "type": "string", "enum": ["header","shot","goal","pass","clearance","block","touch","save","woodwork","foul"], "description": "save = goalkeeper save/catch/parry. woodwork = ball strikes post or crossbar. foul = play stopped by a foul (team records who committed it)." },
               "outcome":        { "type": "string", "enum": ["success","fail"] }
             }
           }
@@ -120,15 +120,15 @@
       "properties": {
         "termination_type": {
           "type": "string",
-          "enum": ["goal","out_of_play","cleared"],
-          "description": "Analyst/converter-assigned label corresponding to the satisfied formal condition: goal (T1), out_of_play (T2), cleared (T3)."
+          "enum": ["goal","out_of_play","cleared","foul"],
+          "description": "Analyst/converter-assigned label corresponding to the satisfied formal condition: goal (T1), out_of_play (T2), cleared (T3). foul (T4, additive in v1.0+) covers phases stopped by a referee's foul call — a boundary condition outside the original T1–T3 formalization."
         },
         "termination_zone": {
           "type": "string",
           "enum": ["near_post","far_post","center","penalty_spot","outside_area"],
           "description": "Last on-pitch zone before termination. For T2 (out_of_play), the zone from which the ball exited the field."
         },
-        "final_action":    { "type": "string", "enum": ["header","shot","goal","pass","clearance","block","touch"] },
+        "final_action":    { "type": "string", "enum": ["header","shot","goal","pass","clearance","block","touch","save","woodwork","foul"] },
         "final_player": {
           "type": "object",
           "required": ["team"],

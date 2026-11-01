@@ -1,17 +1,19 @@
 import ZoneSelector from './ZoneSelector'
 import { useI18n } from '../i18n'
 
-const TERMINATION_TYPES = ['goal', 'out_of_play', 'cleared']
-const ACTION_TYPES = ['header', 'shot', 'pass', 'clearance', 'block', 'touch']
+const TERMINATION_TYPES = ['goal', 'out_of_play', 'cleared', 'foul']
+const ACTION_TYPES = ['header', 'shot', 'pass', 'clearance', 'block', 'touch', 'save', 'woodwork', 'foul']
 
 export default function OutcomeSection({ data, onChange, onSave, hasEvents }) {
   const { t } = useI18n()
   const set = (field, value) => onChange({ ...data, [field]: value })
-  // Editing Final Action/Final Player by hand detaches them from the auto-sync with the
-  // last event; "use last event again" (below) reattaches it.
+  // Editing Final Action/Final Player/Termination Type by hand detaches them from the
+  // auto-sync with the last event (which otherwise also sets Termination Type for a goal
+  // or a foul — see App.jsx); "use last event again" (below) reattaches it.
   const setFinalAction = action => onChange({ ...data, final_action: action, autoFinal: false })
   const setFinalPlayer = (field, value) =>
     onChange({ ...data, final_player: { ...data.final_player, [field]: value }, autoFinal: false })
+  const setTerminationType = type => onChange({ ...data, termination_type: type, autoFinal: false })
   const resumeAuto = () => onChange({ ...data, autoFinal: true })
 
   return (
@@ -27,7 +29,7 @@ export default function OutcomeSection({ data, onChange, onSave, hasEvents }) {
             <button
               key={type}
               className={`btn-option ${data.termination_type === type ? 'selected' : ''}`}
-              onClick={() => set('termination_type', type)}
+              onClick={() => setTerminationType(type)}
             >
               {t(`outcome.termination.${type}`)}
             </button>

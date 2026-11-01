@@ -64,23 +64,11 @@ export default function ExecutionSection({ data, onChange, validated }) {
     }
   }
 
-  // Signal target defaults to wherever the delivery actually went — the signaller rarely
-  // "points" to a zone, so asking for it up front (before the corner's even taken) was the
-  // confusing part. A decoy signal is the one case it should differ, hence the override.
-  const signalTargetOverride = data.signal.targetOverride ?? false
-  const setSignalTargetOverride = override =>
-    onChange({
-      ...data,
-      signal: { ...data.signal, targetOverride: override, target: override ? data.signal.target : data.target_zone },
-    })
-
-  // Delivery target zone drives signal.target whenever the two aren't deliberately unlinked.
-  const setTargetZone = zone =>
-    onChange({
-      ...data,
-      target_zone: zone,
-      signal: signalTargetOverride ? data.signal : { ...data.signal, target: zone },
-    })
+  // Signal target always mirrors the delivery target zone — there's no way to know where a
+  // corner will land before it's even taken, so asking the annotator to predict it (or worse,
+  // guess) was the actual confusion. The schema still carries execution.signal.target as its
+  // own field; buildSppi fills it in from target_zone, with nothing left to show or decide here.
+  const setTargetZone = zone => onChange({ ...data, target_zone: zone })
 
   return (
     <div>
@@ -234,26 +222,7 @@ export default function ExecutionSection({ data, onChange, validated }) {
             </div>
           )}
 
-          <div className="field-group">
-            <label className="field-label">{t('execution.signalTarget')}</label>
-            {!signalTargetOverride && (
-              <p className="field-hint" style={{ marginBottom: '8px' }}>{t('execution.signalTargetLinked')}</p>
-            )}
-            <label className="checkbox-row" style={{ marginBottom: signalTargetOverride ? '10px' : 0 }}>
-              <input
-                type="checkbox"
-                checked={signalTargetOverride}
-                onChange={e => setSignalTargetOverride(e.target.checked)}
-              />
-              {t('execution.signalTargetOverride')}
-            </label>
-            {signalTargetOverride && (
-              <ZoneSelector
-                value={data.signal.target}
-                onChange={v => setSignal('target', v)}
-              />
-            )}
-          </div>
+          <p className="field-hint" style={{ marginTop: '-4px' }}>{t('execution.signalTargetLinked')}</p>
         </div>
       )}
 

@@ -127,10 +127,10 @@ const en = {
         { q: 'Why is Insights locked?', a: 'Insights needs at least 10 of your annotated corners for the same team (or the same coach). Each team or coach is counted separately, so 6 corners for one team and 6 for another does not unlock either. Spelling differences in capitals or extra spaces are treated as the same name.' },
         { q: 'What does “group by coach” do?', a: 'It combines your corners across clubs under one coach — for example everything you recorded from a coach’s teams at different clubs. It only includes corners where you filled in the optional Attacking Coach field.' },
         { q: 'Are the charts predictions?', a: 'No. They are plain frequency counts of what you recorded, for example “6 of 10 went to the far post”. They say nothing about what a team will do next.' },
-        { q: 'What is the pre-corner signal?', a: 'A gesture a player makes before the corner is taken to indicate the routine — for example one arm raised, or pointing to the far post. Switch on Pre-Corner Signal in the Execution step, then record who signalled (jersey number and where they stand), the gesture, which arm, and the zone the signal pointed to. The signaller can be a different player from the executor.' },
-        { q: 'What do the zones mean?', a: 'Near post: the area closest to the corner being taken. Far post: the opposite side. Center: the central penalty area. Penalty spot: around the penalty spot and the D. Outside area: anywhere outside the penalty area. Near and far post switch sides depending on the corner side.' },
-        { q: 'Does the tool fill anything in for me?', a: 'No. Every field is entered by you from what you observe. Nothing is pre-filled from data feeds or video timestamps, so each annotation stays independent.' },
-        { q: 'Can I edit or delete a saved corner?', a: 'Not yet. Check the details before pressing Save & Clear. If you spot a mistake afterwards, contact the administrator.' },
+        { q: 'What is the pre-corner signal?', a: 'A gesture a player makes before the corner is taken to indicate the routine — for example one arm raised, or pointing to the far post. Switch on Pre-Corner Signal in the Execution step, then record who signalled (jersey number and where they stand), the gesture and which arm. Where the signal was aimed is recorded as wherever the delivery actually went (Delivery Target Zone) — there is no need to predict it in advance. The signaller can be a different player from the executor.' },
+        { q: 'What do the zones mean?', a: 'Near post (1st post): the area closest to the corner being taken. Far post (2nd post): the opposite side. Center: the central penalty area. Penalty spot: around the penalty spot and the D. Outside area: anywhere outside the penalty area. Near and far post switch sides depending on the corner side. The first ball-contact event also offers "At the corner" as its starting zone, for the phase\'s own starting point before the ball has reached any of the five.' },
+        { q: 'Does the tool fill anything in for me?', a: 'Never from external data — nothing is pre-filled from data feeds or video timestamps, so each annotation stays independent. The tool does carry a few things forward from what you\'ve just entered yourself, as a convenience you can always override: Final Action/Final Player default to your last recorded event, Termination Type is set for you when that event is a goal or a foul, and each new event\'s starting zone defaults to where the previous one ended.' },
+        { q: 'Can I edit or delete a saved corner?', a: 'You can edit one: open it from the History tab and press Edit — it reopens in the form, and saving updates it in place rather than creating a new one. Deleting isn\'t available yet; contact the administrator if a record needs to be removed.' },
         { q: 'Can I get my data out?', a: 'In the save dialog, Download JSON gives you the current record as a file that follows the SPPI schema, before you save it. There is no bulk export in the app yet.' },
         { q: 'It says my SPPI ID is already used.', a: 'IDs must be unique among your own annotations. Pick a new one, such as the next number in your sequence. Another user can use the same ID; it does not clash with theirs.' },
         { q: 'I was in the middle of a corner and left the page.', a: 'A record that is not saved is lost if you leave or refresh the page. Open Help from the recorder in a new tab (the Help link does this) so your form stays untouched.' },
@@ -247,9 +247,7 @@ const en = {
     atCornerFlag: 'At the corner flag',
     gesture: 'Gesture',
     armUsed: 'Arm Used',
-    signalTarget: 'Signal Target Zone',
-    signalTargetLinked: "Matches the delivery target zone below — set that first, or tick the box if the signal pointed somewhere else.",
-    signalTargetOverride: 'The signal pointed to a different zone than where the ball actually went',
+    signalTargetLinked: 'Where the signal pointed is recorded as wherever the delivery actually went (Delivery Target Zone, below) — there is no need to predict it.',
     kickingFoot: 'Kicking Foot',
     footLeft: '← Left',
     footRight: 'Right →',
@@ -279,6 +277,7 @@ const en = {
     update: 'Update Event',
     add: 'Add Event',
     cancel: 'Cancel',
+    done: 'Done',
   },
 
   outcome: {
@@ -302,7 +301,7 @@ const en = {
     parentPlaceholder: 'e.g. SPPI_001 (parent phase)',
     parentHint: 'Enable if this phase was derived from a previous SPPI instance.',
     save: 'Save Instance',
-    termination: { goal: '⚽ Goal', out_of_play: '↗ Out of Play', cleared: '↩ Cleared' },
+    termination: { goal: '⚽ Goal', out_of_play: '↗ Out of Play', cleared: '↩ Cleared', foul: '🟨 Foul' },
   },
 
   pitch: {
@@ -393,10 +392,10 @@ const en = {
   },
 
   zone: {
-    button: { near_post: 'Near Post', far_post: 'Far Post', penalty_spot: 'Penalty Spot', center: 'Center', outside_area: 'Outside Area' },
-    plain: { near_post: 'Near post', far_post: 'Far post', penalty_spot: 'Penalty spot', center: 'Center', outside_area: 'Outside area' },
-    compact: { near_post: 'Near Post', far_post: 'Far Post', penalty_spot: 'Pen. Spot', center: 'Center', outside_area: 'Outside' },
-    abbr: { near_post: 'NP', far_post: 'FP', penalty_spot: 'PS', center: 'CTR', outside_area: 'OUT' },
+    button: { corner_flag: 'At the Corner', near_post: 'Near Post', far_post: 'Far Post', penalty_spot: 'Penalty Spot', center: 'Center', outside_area: 'Outside Area' },
+    plain: { corner_flag: 'At the corner', near_post: 'Near post', far_post: 'Far post', penalty_spot: 'Penalty spot', center: 'Center', outside_area: 'Outside area' },
+    compact: { corner_flag: 'Corner', near_post: 'Near Post', far_post: 'Far Post', penalty_spot: 'Pen. Spot', center: 'Center', outside_area: 'Outside' },
+    abbr: { corner_flag: 'CNR', near_post: 'NP', far_post: 'FP', penalty_spot: 'PS', center: 'CTR', outside_area: 'OUT' },
     phrase: {
       near_post: 'went to the near post',
       far_post: 'went to the far post',
@@ -439,6 +438,9 @@ const en = {
     clearance: 'Clearance',
     block: 'Block',
     touch: 'Touch',
+    save: 'Save',
+    woodwork: 'Woodwork',
+    foul: 'Foul',
   },
 
   errors: {

@@ -134,6 +134,7 @@ A phase **terminates** at the first satisfied condition:
 - **T₁** `goal_scored` — ball crosses the goal line between the posts
 - **T₂** `ball_exits_field ∧ ¬T₁` — ball exits the field of play (non-goal)
 - **T₃** `ball_exits_penalty_area_outward ∧ ¬atk_recovers` — ball cleared from the penalty area without immediate attacking recovery
+- **T₄** `foul_called` — play stopped by a foul (v1.0+, additive; outside the original T₁–T₃ formalization, added for annotation completeness)
 
 ### Zone Taxonomy
 
@@ -149,6 +150,8 @@ Five zones with priority-based assignment (near_post ≻ far_post ≻ center ≻
 
 Zone boundaries are **corner-side-aware**: `near_post` and `far_post` flip horizontally depending on `execution.corner_side`.
 
+A sixth value, `corner_flag`, is additive (v1.0+) and scoped to `events[].player.zone_before` only — it marks the phase's own starting point, before the ball has entered any pitch zone, and is typically the `zone_before` of the first event. It does not apply to `zone_after`, `target_zone`, or `termination_zone`, which all describe where the ball ends up, never where the phase began. (`execution.signal.signaler.location` has long had its own, separately-scoped `corner_flag` value, for a signaler who stands at the corner itself.)
+
 ### Novel Feature: Pre-Execution Signal
 
 SPPI captures pre-execution signalling behaviour absent from all commercial schemas:
@@ -162,6 +165,8 @@ SPPI captures pre-execution signalling behaviour absent from all commercial sche
 ```
 
 The `signaler` may differ from the executor — capturing cases where a player inside the penalty area directs the corner.
+
+In records produced by the web recorder, `signal.target` always equals `execution.target_zone` — the tool doesn't ask the annotator to predict where a corner will land before it's taken, so the signal's recorded target is just wherever the delivery actually went. This is an app-level convention, not a schema constraint; the two fields remain independently defined, so a different data source (or a future revision of the recorder) is free to record a genuinely distinct decoy target.
 
 ### Linked Instance Architecture
 
@@ -207,6 +212,7 @@ Key validation rules:
 |---|---|---|
 | v1.0 | 2025 | Initial specification. Corner kicks. Manual entry only. |
 | v1.0+ | 2026 | Additive, optional: `metadata.attacking_coach`, `execution.signal.gesture_side`. |
+| v1.0+ | 2026 | Additive: `action_type`/`final_action` gain `save`, `woodwork`, `foul`; `termination_type` gains `foul` (T₄); `events[].player.zone_before` gains `corner_flag`. All additions are new enum values — no existing instance is invalidated. |
 
 ---
 
