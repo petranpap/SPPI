@@ -15,12 +15,14 @@ const ACTION_TYPES = [
   { id: 'foul',      icon: '🟨' },
 ]
 
-// Shown only while action_type is shot/header: picking one of these answers "what happened
-// to the shot" in a single tap instead of making the coach open a second event from scratch
-// and re-figure-out which action type/team/zone that follow-up needs. goal/saved/woodwork/
-// blocked each chain straight into a pre-filled follow-up event (see confirmEvent); off_target
-// needs no follow-up event at all — it's just this same shot going out, so it only sets this
-// event's own outcome and ball_zone_after.
+// Shown while action_type is shot/header/save/block/woodwork: picking one of these answers
+// "what happened next" in a single tap instead of making the coach open a second event from
+// scratch and re-figure-out which action type/team/zone that follow-up needs. Every option
+// but the terminal one chains straight into a pre-filled follow-up event (see confirmEvent);
+// the terminal option needs no follow-up event at all — the ball just goes out from here, so
+// it only sets this event's own outcome and ball_zone_after.
+// A rebound_shot follow-up is itself a 'shot', so once it's confirmed this same picker reopens
+// for it — a save/block/woodwork chain naturally continues through another shot, save, etc.
 const SHOT_RESULTS = [
   { id: 'goal',       icon: '⚽', followUp: { action_type: 'goal',     team: 'attacking' } },
   { id: 'saved',      icon: '🧤', followUp: { action_type: 'save',     team: 'defending' } },
@@ -28,6 +30,25 @@ const SHOT_RESULTS = [
   { id: 'blocked',    icon: '🛡', followUp: { action_type: 'block',    team: 'defending' } },
   { id: 'off_target', icon: '🚫', followUp: null },
 ]
+
+const REBOUND_RESULTS = [
+  { id: 'rebound_goal', icon: '⚽', followUp: { action_type: 'goal',      team: 'attacking' } },
+  { id: 'rebound_shot', icon: '⚡', followUp: { action_type: 'shot',      team: 'attacking' } },
+  { id: 'cleared',      icon: '↩', followUp: { action_type: 'clearance', team: 'defending' } },
+  { id: 'out_of_play',  icon: '🚫', followUp: null },
+]
+
+const NEXT_STEP_OPTIONS = {
+  shot: SHOT_RESULTS,
+  header: SHOT_RESULTS,
+  save: REBOUND_RESULTS,
+  block: REBOUND_RESULTS,
+  woodwork: REBOUND_RESULTS,
+}
+
+// Options whose follow-up has no team/action_type of its own — the ball simply leaves play
+// from the current event, so there's nothing to chain, only this event's own fields to set.
+const TERMINAL_RESULT_IDS = new Set(['off_target', 'out_of_play'])
 
 // zone_before/zone_after share the pitch's five zones, plus "at the corner" — only sensible
 // as a zone_before (and only really for the very first event: the phase starts there before
@@ -57,23 +78,23 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
   const [showForm, setShowForm] = useState(events.length === 0)
   const [form, setForm] = useState(BLANK_EVENT)
   const [editIdx, setEditIdx] = useState(null)
-  // Which shot-result chip is picked, if any — drives the auto-chained follow-up event in
-  // confirmEvent(). Cleared whenever the action type itself changes, since a stale choice
-  // from a previous shot shouldn't silently carry over to an unrelated action.
-  const [shotResult, setShotResult] = useState(null)
+  // Which "what happened next" chip is picked, if any — drives the auto-chained follow-up
+  // event in confirmEvent(). Cleared whenever the action type itself changes, since a stale
+  // choice from a previous shot/save shouldn't silently carry over to an unrelated action.
+  const [nextStep, setNextStep] = useState(null)
 
   const setField = (field, value) => setForm(f => ({ ...f, [field]: value }))
 
   const setActionType = (id) => {
     setField('action_type', id)
-    setShotResult(null)
+    setNextStep(null)
   }
 
-  const pickShotResult = (result) => {
-    setShotResult(result)
-    if (result.id === 'off_target') {
+  const pickNextStep = (result) => {
+    setNextStep(result)
+    if (TERMINAL_RESULT_IDS.has(result.id)) {
       setForm(f => ({ ...f, outcome: 'fail', ball_zone_after: 'outside_area' }))
-    } else if (result.id === 'goal') {
+    } else if (result.id === 'goal' || result.id === 'rebound_goal') {
       setForm(f => ({ ...f, outcome: 'success' }))
     }
   }
@@ -96,14 +117,14 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
     const handoff = handoffZone(events.at(-1))
     setForm({ ...BLANK_EVENT, zone_before: handoff ?? 'corner_flag' })
     setEditIdx(null)
-    setShotResult(null)
+    setNextStep(null)
     setShowForm(true)
   }
 
   const openEdit = (idx) => {
     setForm({ ...events[idx] })
     setEditIdx(idx)
-    setShotResult(null)
+    setNextStep(null)
     setShowForm(true)
   }
 
@@ -115,7 +136,7 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
       setShowForm(false)
       setEditIdx(null)
       setForm(BLANK_EVENT)
-      setShotResult(null)
+      setNextStep(null)
       return
     }
     const justAdded = { ...form }
@@ -123,19 +144,19 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
     const handoff = handoffZone(justAdded) ?? justAdded.zone_after
     // Rapid entry: the form stays open for the next event instead of closing — a corner
     // with four or five ball contacts shouldn't need four or five "+ Add Event" taps too.
-    // When a shot result was picked, the next event is pre-staged as that exact follow-up
-    // (goal/save/woodwork/block) instead of defaulting to a blank pass.
-    setForm(shotResult?.followUp
+    // When a next-step chip was picked, the next event is pre-staged as that exact follow-up
+    // (goal/save/woodwork/block/clearance/shot) instead of defaulting to a blank pass.
+    setForm(nextStep?.followUp
       ? {
           ...BLANK_EVENT,
-          team: shotResult.followUp.team,
-          action_type: shotResult.followUp.action_type,
+          team: nextStep.followUp.team,
+          action_type: nextStep.followUp.action_type,
           zone_before: handoff,
           zone_after: handoff,
-          outcome: shotResult.followUp.action_type === 'goal' ? 'success' : BLANK_EVENT.outcome,
+          outcome: nextStep.followUp.action_type === 'goal' ? 'success' : BLANK_EVENT.outcome,
         }
       : { ...BLANK_EVENT, zone_before: handoff })
-    setShotResult(null)
+    setNextStep(null)
   }
 
   const removeEvent = (idx) => {
@@ -297,24 +318,27 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
             </div>
           </div>
 
-          {['shot', 'header'].includes(form.action_type) && (
-            <div className="field-group">
-              <label className="field-label">{t('events.shotResult')}</label>
-              <div className="btn-group" style={{ flexWrap: 'wrap' }}>
-                {SHOT_RESULTS.map(r => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    className={`btn-option ${shotResult?.id === r.id ? 'selected' : ''}`}
-                    onClick={() => pickShotResult(r)}
-                  >
-                    {r.icon} {t(`events.shotResultOption.${r.id}`)}
-                  </button>
-                ))}
+          {NEXT_STEP_OPTIONS[form.action_type] && (() => {
+            const isShotType = ['shot', 'header'].includes(form.action_type)
+            return (
+              <div className="field-group">
+                <label className="field-label">{t(isShotType ? 'events.shotResult' : 'events.nextStep')}</label>
+                <div className="btn-group" style={{ flexWrap: 'wrap' }}>
+                  {NEXT_STEP_OPTIONS[form.action_type].map(r => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      className={`btn-option ${nextStep?.id === r.id ? 'selected' : ''}`}
+                      onClick={() => pickNextStep(r)}
+                    >
+                      {r.icon} {t(`events.resultOption.${r.id}`)}
+                    </button>
+                  ))}
+                </div>
+                <p className="field-hint">{t(isShotType ? 'events.shotResultHint' : 'events.nextStepHint')}</p>
               </div>
-              <p className="field-hint">{t('events.shotResultHint')}</p>
-            </div>
-          )}
+            )
+          })()}
 
           <div className="field-group">
             <label className="field-label">{t('events.zoneBefore')}</label>

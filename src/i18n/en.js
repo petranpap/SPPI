@@ -271,7 +271,12 @@ const en = {
     actionType: 'Action Type',
     shotResult: 'What happened to the shot?',
     shotResultHint: 'Pick one and the next event — goal, save, woodwork or block — is pre-filled and chained for you, zone and all.',
-    shotResultOption: { goal: 'Goal', saved: 'Saved', woodwork: 'Woodwork', blocked: 'Blocked', off_target: 'Off Target' },
+    nextStep: 'What happened next?',
+    nextStepHint: 'Pick one and the next event — a rebound shot, a rebound goal, or a clearance — is pre-filled and chained for you, zone and all.',
+    resultOption: {
+      goal: 'Goal', saved: 'Saved', woodwork: 'Woodwork', blocked: 'Blocked', off_target: 'Off Target',
+      rebound_goal: 'Rebound → Goal', rebound_shot: 'Rebound → Shot', cleared: 'Cleared', out_of_play: 'Out of Play',
+    },
     zoneBefore: 'Zone Before',
     zoneAfter: 'Zone After',
     ballWentElsewhere: 'The ball ended up somewhere else',
