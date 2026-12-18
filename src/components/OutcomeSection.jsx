@@ -14,7 +14,9 @@ export default function OutcomeSection({ data, onChange, onSave, hasEvents }) {
   const setFinalPlayer = (field, value) =>
     onChange({ ...data, final_player: { ...data.final_player, [field]: value }, autoFinal: false })
   const setTerminationType = type => onChange({ ...data, termination_type: type, autoFinal: false })
+  const setTerminationZone = zone => onChange({ ...data, termination_zone: zone, autoFinal: false })
   const resumeAuto = () => onChange({ ...data, autoFinal: true })
+  const autoBadge = data.autoFinal && hasEvents && <span className="field-optional">· {t('outcome.finalActionAuto')}</span>
 
   return (
     <div>
@@ -23,7 +25,7 @@ export default function OutcomeSection({ data, onChange, onSave, hasEvents }) {
 
       {/* Termination type */}
       <div className="field-group">
-        <label className="field-label">{t('outcome.terminationType')}</label>
+        <label className="field-label">{t('outcome.terminationType')} {autoBadge}</label>
         <div className="btn-group">
           {TERMINATION_TYPES.map(type => (
             <button
@@ -39,16 +41,16 @@ export default function OutcomeSection({ data, onChange, onSave, hasEvents }) {
 
       {/* Termination zone */}
       <ZoneSelector
-        label={t('outcome.terminationZone')}
+        label={<>{t('outcome.terminationZone')} {autoBadge}</>}
         value={data.termination_zone}
-        onChange={v => set('termination_zone', v)}
+        onChange={setTerminationZone}
       />
 
       {/* Final action */}
       <div className="field-group">
         <label className="field-label">
           {t('outcome.finalAction')}
-          {data.autoFinal && hasEvents && <span className="field-optional">· {t('outcome.finalActionAuto')}</span>}
+          {autoBadge}
         </label>
         <div className="btn-group">
           {ACTION_TYPES.map(action => (
@@ -73,7 +75,7 @@ export default function OutcomeSection({ data, onChange, onSave, hasEvents }) {
       {/* Final player */}
       <label className="field-label" style={{ marginBottom: '10px', display: 'block' }}>
         {t('outcome.finalPlayer')}
-        {data.autoFinal && hasEvents && <span className="field-optional">· {t('outcome.finalActionAuto')}</span>}
+        {autoBadge}
       </label>
 
       <div className="field-row">

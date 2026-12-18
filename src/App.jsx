@@ -332,6 +332,10 @@ export default function App({ user, onLogout }) {
   // Suggests the next corner's SPPI ID (see nextSppiId) — advances only when a NEW corner
   // is actually saved, and resets when the annotator starts a different match.
   const [cornerSeq,   setCornerSeq]   = useState(1)
+  // The routine (not the players) from the last corner actually saved this session — lets
+  // "Same as last corner" reuse it when a team repeats the same set-up, without ever copying
+  // jersey numbers (those are per-player, not per-routine, and belong in fresh each time).
+  const [lastRoutine, setLastRoutine] = useState(null)
 
   const loadSuggestions = () =>
     Promise.all([api.groups('team'), api.groups('coach'), api.annotations(50)])
@@ -352,18 +356,24 @@ export default function App({ user, onLogout }) {
   useEffect(() => {
     if (!outcome.autoFinal) return
     const last = events.at(-1)
+    // A goal or a foul settles Termination Type outright; the ball leaving the field on a
+    // failed action does too (T2). Anything else leaves whatever Termination Type is already
+    // set — 'cleared' stays the sensible default for a routine clearance/block/touch.
+    const inferredTermination = !last ? null
+      : last.action_type === 'goal' ? 'goal'
+      : last.action_type === 'foul' ? 'foul'
+      : last.outcome === 'fail' && last.zone_after === 'outside_area' ? 'out_of_play'
+      : null
     setOutcome(o => ({
       ...o,
       final_action: last ? last.action_type : INIT_OUTCOME.final_action,
       final_player: last
         ? { jersey_number: last.jersey_number, team: last.team }
         : INIT_OUTCOME.final_player,
-      // The two action types that settle Termination Type on their own — a goal or a foul
-      // both end the phase outright, so there's no reason to ask for it twice. Anything
-      // else leaves whatever Termination Type is already set (left as 'cleared' by default).
-      termination_type: last && (last.action_type === 'goal' || last.action_type === 'foul')
-        ? last.action_type
-        : o.termination_type,
+      termination_type: inferredTermination ?? o.termination_type,
+      // Termination Zone always follows the last event — wherever the ball was left is, by
+      // definition, where the phase ended, so there's never a reason to re-pick it by hand.
+      termination_zone: last ? last.zone_after : INIT_OUTCOME.termination_zone,
     }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, outcome.autoFinal])
@@ -403,6 +413,16 @@ export default function App({ user, onLogout }) {
     // and that's the id the next corner's suggested SPPI ID should build on.
     setMeta(continueSameMatch({ ...meta, match_id: json.metadata.match_id }, nextSeq))
     setCtx(INIT_CTX)
+    setLastRoutine({
+      corner_side:   exec.corner_side,
+      foot:          exec.foot,
+      delivery_type: exec.delivery_type,
+      target_zone:   exec.target_zone,
+      hasSignal:     exec.hasSignal,
+      gesture:       exec.signal.gesture,
+      gesture_side:  exec.signal.gesture_side,
+      signaler_location: exec.signal.signaler.location,
+    })
     setExec(INIT_EXEC)
     setEvents([])
     setOutcome(INIT_OUTCOME)
@@ -462,6 +482,27 @@ export default function App({ user, onLogout }) {
       away_team:   match.awayTeam,
       sppi_id:     nextSppiId(match.matchId ?? '', seq),
     })
+  }
+
+  // Applies the last saved corner's routine, left to the annotator to invoke deliberately —
+  // this is reusing what was just entered, not predicting from historical frequency, so it
+  // carries none of the "don't bias the annotation" risk that a statistics-based default would.
+  const handleCopyRoutine = () => {
+    if (!lastRoutine) return
+    setExec(e => ({
+      ...e,
+      corner_side:   lastRoutine.corner_side,
+      foot:          lastRoutine.foot,
+      delivery_type: lastRoutine.delivery_type,
+      target_zone:   lastRoutine.target_zone,
+      hasSignal:     lastRoutine.hasSignal,
+      signal: {
+        ...e.signal,
+        gesture:      lastRoutine.gesture,
+        gesture_side: lastRoutine.gesture_side,
+        signaler:     { ...e.signal.signaler, location: lastRoutine.signaler_location },
+      },
+    }))
   }
 
   const totalEvents = events.length
@@ -567,7 +608,7 @@ export default function App({ user, onLogout }) {
           <div className="section-content">
             {active === 'metadata'  && <MetadataSection  data={meta}    onChange={setMeta}    validated={validated} suggestions={suggestions} recentMatches={recentMatches} onPickMatch={handlePickMatch} onNewMatch={() => { setMeta(INIT_META); setCornerSeq(1) }} />}
             {active === 'context'   && <ContextSection   data={ctx}     onChange={setCtx}     validated={validated} />}
-            {active === 'execution' && <ExecutionSection data={exec}    onChange={setExec}    validated={validated} />}
+            {active === 'execution' && <ExecutionSection data={exec}    onChange={setExec}    validated={validated} hasLastRoutine={lastRoutine !== null} onCopyRoutine={handleCopyRoutine} />}
             {active === 'events'    && <EventsSection    events={events} onChange={setEvents} executorJerseys={exec.executors.map(e => e.jersey_number).filter(Boolean)} />}
             {active === 'outcome'   && <OutcomeSection   data={outcome} onChange={setOutcome} onSave={handleSaveAttempt} hasEvents={events.length > 0} />}
           </div>

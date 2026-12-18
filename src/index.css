@@ -1996,3 +1996,61 @@ input[type=number] { -moz-appearance: textfield; }
   border-color: var(--accent);
   color: white;
 }
+
+/* ── Insights: print / export as PDF ───────── */
+.print-header { display: none; }
+
+.print-disclaimer {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--text-muted);
+  margin: -6px 0 4px;
+}
+
+.print-btn {
+  margin-left: auto;
+  font-size: 11px;
+  padding: 7px 12px;
+}
+
+@media print {
+  .app-header, .insights-toolbar, .group-list, .chart-toggle {
+    display: none !important;
+  }
+
+  .print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 2px solid #000;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: #000;
+  }
+
+  .print-brand { font-weight: 700; }
+
+  body, .app, .app-body, .insights-body {
+    background: #fff !important;
+    color: #000;
+    overflow: visible !important;
+  }
+
+  .insights-body { padding: 0; }
+  .insights-layout { display: block; }
+  .insights-main { max-width: none; }
+
+  .chart-card {
+    break-inside: avoid;
+    border: 1px solid #999;
+    box-shadow: none;
+    background: #fff;
+    margin-bottom: 12px;
+  }
+
+  .bar-fill, .bar-track {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

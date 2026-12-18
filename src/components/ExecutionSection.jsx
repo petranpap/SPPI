@@ -6,7 +6,7 @@ const SIDES            = ['left', 'right']
 const DELIVERY_TYPES   = ['inswinger', 'outswinger', 'flat', 'short']
 const SIGNALER_ZONES   = ['near_post', 'far_post', 'penalty_spot', 'center', 'outside_area']
 
-export default function ExecutionSection({ data, onChange, validated }) {
+export default function ExecutionSection({ data, onChange, validated, hasLastRoutine, onCopyRoutine }) {
   const { t } = useI18n()
   const set = (field, value) => onChange({ ...data, [field]: value })
 
@@ -73,6 +73,12 @@ export default function ExecutionSection({ data, onChange, validated }) {
   return (
     <div>
       <p className="section-title">{t('execution.title')}</p>
+
+      {hasLastRoutine && (
+        <button type="button" className="dashed-btn" style={{ marginBottom: '14px' }} onClick={onCopyRoutine}>
+          {t('execution.copyRoutine')}
+        </button>
+      )}
 
       {/* Corner Side */}
       <div className="field-group">

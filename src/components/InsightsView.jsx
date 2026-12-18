@@ -71,6 +71,11 @@ export default function InsightsView() {
           ))}
         </div>
         <span className="insights-scope">{t('insights.scope')}</span>
+        {insights?.unlocked && (
+          <button type="button" className="cancel-btn print-btn" onClick={() => window.print()}>
+            {t('insights.print')}
+          </button>
+        )}
       </div>
 
       {error && <p className="insights-message insights-message--error" role="alert">{errorMessage(error)}</p>}
@@ -163,8 +168,15 @@ function GroupInsights({ by, insights }) {
 
   return (
     <>
+      {/* Only rendered by print/PDF — on screen this is replaced by the app header. */}
+      <div className="print-header">
+        <span className="print-brand">SPPI — {t('site.name')}</span>
+        <span>{new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(new Date())}</span>
+      </div>
+
       <h2 className="insights-heading">{t(`insights.heading.${by}`, { name })}</h2>
       <p className="insights-sub">{t('insights.sub', { total })}</p>
+      <p className="print-disclaimer">{t('insights.printDisclaimer')}</p>
 
       <BarChart
         title={t('insights.charts.signalTitle')}

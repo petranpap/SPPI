@@ -231,6 +231,7 @@ const en = {
 
   execution: {
     title: 'Execution',
+    copyRoutine: '↻ Same as last corner (side, foot, delivery, target, signal — not jersey numbers)',
     cornerSide: 'Corner Side',
     leftCorner: '← Left Corner',
     rightCorner: 'Right Corner →',
@@ -282,7 +283,7 @@ const en = {
 
   outcome: {
     title: 'Outcome',
-    intro: 'How the phase ended. Final Action and Final Player below are filled in for you from the last event you recorded — edit them only if the real ending differs.',
+    intro: "How the phase ended. Termination Zone, Final Action and Final Player below are filled in for you from the last event you recorded, and Termination Type is set to Goal, Foul or Out of Play when the last event calls for it — edit any of them only if the real ending differs.",
     terminationType: 'Termination Type',
     terminationZone: 'Termination Zone',
     finalAction: 'Final Action',
@@ -342,6 +343,8 @@ const en = {
     groupBy: 'Group by',
     modes: { team: 'Team', coach: 'Coach' },
     scope: 'Only corners you annotated are counted.',
+    print: '🖨 Print / Save as PDF',
+    printDisclaimer: 'Descriptive counts of corners recorded by one annotator — not predictions, and not a complete scouting picture on their own.',
     emptyTeam: 'No annotations yet. Save your first corner in Record and it will appear here.',
     emptyCoach: 'None of your annotations name an attacking coach yet. Add one in the Metadata step to group by coach.',
     groupsLabel: { team: 'Your teams', coach: 'Your coaches' },
