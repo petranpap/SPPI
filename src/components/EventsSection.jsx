@@ -26,6 +26,10 @@ const BLANK_EVENT = {
   team: 'attacking',
   zone_before: 'corner_flag',
   zone_after: 'near_post',
+  // Null unless the ball ends up somewhere other than where the acting player stays — e.g.
+  // a shooter stands his ground at the penalty spot (zone_after) while the shot itself
+  // travels toward near_post (ball_zone_after). Schema field since v1.0, now surfaced here.
+  ball_zone_after: null,
   action_type: 'pass',
   outcome: 'success',
 }
@@ -48,12 +52,17 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
   // yet, and the executor is often the next player to touch the ball again.
   const recentJerseys = [...new Set([...events.map(e => e.jersey_number).reverse(), ...executorJerseys].filter(Boolean))].slice(0, 8)
 
+  // Where the ball itself was left — not the player — is the correct starting point for the
+  // next contact. Most of the time nobody set ball_zone_after, so this just falls back to
+  // the player's own zone_after, same as before.
+  const handoffZone = ev => ev?.ball_zone_after ?? ev?.zone_after
+
   // The first event starts at the corner itself; every event after that picks up roughly
   // where the previous one left off, so defaulting to its zone_after saves a tap and keeps
   // the sequence visually continuous on the pitch diagram.
   const openAdd = () => {
-    const previousZoneAfter = events.at(-1)?.zone_after
-    setForm({ ...BLANK_EVENT, zone_before: previousZoneAfter ?? 'corner_flag' })
+    const handoff = handoffZone(events.at(-1))
+    setForm({ ...BLANK_EVENT, zone_before: handoff ?? 'corner_flag' })
     setEditIdx(null)
     setShowForm(true)
   }
@@ -77,7 +86,7 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
     onChange([...events, { ...form }])
     // Rapid entry: the form stays open for the next event instead of closing — a corner
     // with four or five ball contacts shouldn't need four or five "+ Add Event" taps too.
-    setForm({ ...BLANK_EVENT, zone_before: form.zone_after })
+    setForm({ ...BLANK_EVENT, zone_before: handoffZone(form) ?? form.zone_after })
   }
 
   const removeEvent = (idx) => {
@@ -132,6 +141,12 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
                   <span className={`outcome-dot ${ev.outcome}`} />
                   {t(`events.outcomeShort.${ev.outcome}`)}
                 </span>
+                {ev.ball_zone_after && (
+                  <>
+                    <br />
+                    <span className="ball-zone-note">⚽ {t('events.ballEndedUp', { zone: t(`zone.compact.${ev.ball_zone_after}`) })}</span>
+                  </>
+                )}
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginRight: '4px' }}>
@@ -262,6 +277,24 @@ export default function EventsSection({ events, onChange, executorJerseys = [] }
             value={form.zone_after}
             onChange={v => setField('zone_after', v)}
           />
+
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={form.ball_zone_after !== null}
+              onChange={e => setField('ball_zone_after', e.target.checked ? form.zone_after : null)}
+            />
+            {t('events.ballWentElsewhere')}
+          </label>
+          <p className="field-hint" style={{ marginTop: '-8px' }}>{t('events.ballWentElsewhereHint')}</p>
+
+          {form.ball_zone_after !== null && (
+            <ZoneSelector
+              label={t('events.ballZoneAfter')}
+              value={form.ball_zone_after}
+              onChange={v => setField('ball_zone_after', v)}
+            />
+          )}
 
           <div className="field-group">
             <label className="field-label">{t('events.outcome')}</label>

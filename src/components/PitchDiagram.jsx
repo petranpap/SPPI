@@ -357,9 +357,11 @@ export default function PitchDiagram({ events, execution, onExecChange }) {
             // zonePos has no entry for "at the corner" (it's not one of the five pitch
             // zones) — the active corner flag's own position stands in for it instead.
             const positionOf = zone => (zone === 'corner_flag' ? activeCorner : zonePos[zone])
+            // The incoming arrow should start wherever the ball itself was left, if that was
+            // recorded separately from the previous player's own position (ball_zone_after).
             const from = i === 0
               ? positionOf(ev.zone_before)
-              : positionOf(events[i - 1].zone_after)
+              : positionOf(events[i - 1].ball_zone_after ?? events[i - 1].zone_after)
             const to    = zonePos[ev.zone_after]
             const color = ev.team === 'attacking' ? '#60a5fa' : '#f87171'
             return (

@@ -173,6 +173,7 @@ function buildSppi(meta, ctx, exec, events, outcome) {
         team:          ev.team,
         zone_before:   ev.zone_before,
         zone_after:    ev.zone_after,
+        ball_zone_after: ev.ball_zone_after ?? null,
         action_type:   ev.action_type,
         outcome:       ev.outcome,
       },
@@ -255,6 +256,7 @@ function sppiToFormState(sppi) {
       team:          ev.player.team,
       zone_before:   ev.player.zone_before,
       zone_after:    ev.player.zone_after,
+      ball_zone_after: ev.player.ball_zone_after ?? null,
       action_type:   ev.player.action_type,
       outcome:       ev.player.outcome,
     }))
@@ -356,13 +358,17 @@ export default function App({ user, onLogout }) {
   useEffect(() => {
     if (!outcome.autoFinal) return
     const last = events.at(-1)
+    // Where the ball itself ended up, if that was recorded separately from the acting
+    // player's own position (e.g. a shooter stands his ground at the penalty spot while the
+    // shot travels toward near_post) — see EventsSection's ball_zone_after field.
+    const lastBallZone = last && (last.ball_zone_after ?? last.zone_after)
     // A goal or a foul settles Termination Type outright; the ball leaving the field on a
     // failed action does too (T2). Anything else leaves whatever Termination Type is already
     // set — 'cleared' stays the sensible default for a routine clearance/block/touch.
     const inferredTermination = !last ? null
       : last.action_type === 'goal' ? 'goal'
       : last.action_type === 'foul' ? 'foul'
-      : last.outcome === 'fail' && last.zone_after === 'outside_area' ? 'out_of_play'
+      : last.outcome === 'fail' && lastBallZone === 'outside_area' ? 'out_of_play'
       : null
     setOutcome(o => ({
       ...o,
@@ -371,9 +377,9 @@ export default function App({ user, onLogout }) {
         ? { jersey_number: last.jersey_number, team: last.team }
         : INIT_OUTCOME.final_player,
       termination_type: inferredTermination ?? o.termination_type,
-      // Termination Zone always follows the last event — wherever the ball was left is, by
-      // definition, where the phase ended, so there's never a reason to re-pick it by hand.
-      termination_zone: last ? last.zone_after : INIT_OUTCOME.termination_zone,
+      // Termination Zone always follows wherever the ball itself was left — by definition
+      // that's where the phase ended, so there's never a reason to re-pick it by hand.
+      termination_zone: last ? lastBallZone : INIT_OUTCOME.termination_zone,
     }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, outcome.autoFinal])

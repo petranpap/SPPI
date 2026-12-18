@@ -213,13 +213,13 @@ Key validation rules:
 | v1.0 | 2025 | Initial specification. Corner kicks. Manual entry only. |
 | v1.0+ | 2026 | Additive, optional: `metadata.attacking_coach`, `execution.signal.gesture_side`. |
 | v1.0+ | 2026 | Additive: `action_type`/`final_action` gain `save`, `woodwork`, `foul`; `termination_type` gains `foul` (T₄); `events[].player.zone_before` gains `corner_flag`. All additions are new enum values — no existing instance is invalidated. |
+| v1.0+ | 2026 | `events[].player.ball_zone_after` (present in the schema since v1.0, previously unimplemented) is now surfaced in the web recorder — an optional toggle per event for when the ball itself ends up in a different zone than the acting player, e.g. a shot: the shooter stays at `penalty_spot`, the ball travels toward `near_post`. When set, it — not the player's own `zone_after` — determines the next event's `zone_before` default and feeds Outcome's auto-filled Termination Zone/Type. |
 
 ---
 
 ## Planned Work (Phase 1)
 
 - [ ] StatsBomb open-data converter (Python)
-- [ ] `ball_zone_after` field in events block (ball position, separate from player position)
 - [ ] Multi-annotator inter-agreement validation (Cohen's κ on phase segmentation and zone assignment)
 - [ ] `.gitignore` to exclude `node_modules` and `dist`
 

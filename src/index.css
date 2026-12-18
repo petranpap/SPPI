@@ -723,6 +723,12 @@ input[type=number].field-input {
 .outcome-dot.success { background: var(--success); }
 .outcome-dot.fail    { background: var(--danger); }
 
+.ball-zone-note {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 .team-badge {
   display: inline-block;
   padding: 1px 6px;
